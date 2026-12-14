@@ -5,11 +5,11 @@ export function useCompare() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function run(items: string[], attributes?: string[]) {
+  async function run(items: string[]) {
     setLoading(true)
     setError(null)
     try {
-      const res = await compare(items, attributes)
+      const res = await compare(items)
       setLoading(false)
       return res
     } catch (err: any) {
@@ -21,3 +21,4 @@ export function useCompare() {
 
   return { run, loading, error }
 }
+

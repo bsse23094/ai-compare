@@ -1,97 +1,36 @@
-# React + TypeScript + Vite
+# Faceoff
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A playful app for comparing two things, from everyday choices to imaginary matchups. React and Vite power the frontend; a Cloudflare Worker calls Workers AI and returns a structured comparison. Scores are subjective AI estimates and are not live research.
 
-Currently, two official plugins are available:
+## Run locally
 
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-## AI Compare — Local dev and Cloudflare Worker
-
-This repository was extended with a minimal "AI Compare" demo and a Cloudflare Worker endpoint.
-
-- Frontend: Vite + React (in `src/`) with a small `CompareForm` and `ComparisonCard`.
-- Worker: `cloudflare-worker/compare.ts` implements a POST `/api/compare` that calls OpenAI and returns structured JSON.
-
-Quick start (install deps and run dev):
-
-```powershell
-npm install
+```sh
+npm ci
 npm run dev
 ```
 
-Deploy the worker (Cloudflare Wrangler required):
+The frontend sends requests to `VITE_WORKER_URL` (the full `/api/compare` URL). Set it in `.env.local` to use your own Worker. Without it, the app uses the existing `ai-compare-worker.bsse23094.workers.dev` endpoint. The Worker uses GPT-OSS-20B through Workers AI.
 
-1. Install Wrangler globally: `npm install -g wrangler`.
-2. From `cloudflare-worker/` run: `wrangler publish` (you must set secrets first).
-3. Add secret: `wrangler secret put OPENAI_API_KEY` and optionally `OPENAI_MODEL`.
+## Deploy the comparison API
 
-The worker expects a secret `OPENAI_API_KEY`. In production set that via Wrangler or Cloudflare dashboard.
+1. Sign in to Cloudflare and enable Workers AI for your account.
+2. Install Wrangler or run it with `npx wrangler` and authenticate with `npx wrangler login`.
+3. From `cloudflare-worker`, run `npx wrangler deploy`.
+4. Point `VITE_WORKER_URL` at `https://YOUR-WORKER.workers.dev/api/compare` and rebuild the frontend with `npm run build`.
 
-Notes:
-- The worker calls OpenAI's chat completions API. Adjust the model via `OPENAI_MODEL` or modify the worker code.
-- For local dev the frontend posts to `/api/compare`. You can set `VITE_WORKER_URL` in `.env` to point to an externally deployed worker URL.
+The `[ai]` binding in `wrangler.toml` connects the Worker to Cloudflare Workers AI. No Gemini or browser-side API key is needed. Workers AI includes a free daily allocation of 10,000 neurons; actual comparisons per day depend on token usage and model pricing. See [Cloudflare pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) for current limits and paid-plan charges. Local Worker development also uses the remote AI service and requires a Cloudflare login.
+
+The endpoint is public and consumes your account's allocation. For a public deployment, configure Cloudflare rate limiting or AI Gateway controls to protect that quota. Do not put provider credentials in frontend environment variables.
+
+## Checks
+
+```sh
+npm run build
+npm run lint
+```
+
+## Matchups
+
+Each comparison has five equally weighted rounds. The Worker converts lower-is-better ratings to points by subtracting them from 100. It keeps up to 128 results per running isolate for 15 minutes. The browser stores the last ten results locally until cleared from History. Select a round in the score list or the Chart.js bar or radar view to read its explanation.
+
+The bundled 3D mascots come from [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) under the [MIT license](public/emoji-license.txt). Custom names without a matching illustration use a decorative mascot.

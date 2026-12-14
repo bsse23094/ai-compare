@@ -1,10 +1,9 @@
-export type CompareResult = {
+export type Comparison = {
   items: string[]
-  attributes: string[]
-  scores: Record<string, number[]>
-  pros?: Record<string, string[]>
-  cons?: Record<string, string[]>
-  summary?: string
-  confidence?: number
-  sources?: string[]
+  criteria: { name: string; a: number; b: number; why?: string }[]
+  strengths: string[][]
+  tradeoffs: string[][]
+  verdict: string
+  summary: string
 }
+
